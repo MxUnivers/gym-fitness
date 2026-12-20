@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { subscriptions as initialSubscriptions } from '../../../mocks/subscriptions';
-import { members } from '../../../mocks/members';
-import { gyms } from '../../../mocks/gyms';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { subscriptionsService, membersService, catalogService } from '../../../api/services';
+import DataState from '../../../components/DataState';
 
 export default function SubscriptionsPage() {
-  const [subscriptionsList, setSubscriptionsList] = useState(initialSubscriptions);
+  const { data: subscriptionsList, setData: setSubscriptionsList, status, error, reload } = useApiCollection(subscriptionsService.list, []);
+  const { data: members } = useApiCollection(membersService.list, []);
+  const { data: gyms } = useApiCollection(() => catalogService.gyms(), []);
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState('add');
   const [selectedSubscription, setSelectedSubscription] = useState(null);
@@ -99,6 +101,7 @@ export default function SubscriptionsPage() {
         </button>
       </div>
 
+      <DataState status={status} error={error} onRetry={reload} loadingMessage="Chargement des abonnements...">
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -135,6 +138,7 @@ export default function SubscriptionsPage() {
           </table>
         </div>
       </div>
+      </DataState>
 
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

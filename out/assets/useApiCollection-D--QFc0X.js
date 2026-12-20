@@ -1,0 +1,2 @@
+import{r as e}from"./index-CMKA50AI.js";function f(c,n=[]){const[u,a]=e.useState([]),[l,r]=e.useState("idle"),[i,o]=e.useState(null),s=e.useCallback(async()=>{r("loading"),o(null);try{const t=await c();a(Array.isArray(t)?t:[]),r("succeeded")}catch(t){o(t instanceof Error?t.message:"Erreur API"),r("failed")}},n);return e.useEffect(()=>{s()},[s]),{data:u,setData:a,status:l,error:i,reload:s}}export{f as u};
+//# sourceMappingURL=useApiCollection-D--QFc0X.js.map

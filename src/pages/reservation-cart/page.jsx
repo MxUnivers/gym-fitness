@@ -1,9 +1,32 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { sports, periodLabels } from '../../mocks/sports';
+import { useApiCollection } from '../../hooks/useApiCollection';
+import { catalogService } from '../../api/services';
+import DataState from '../../components/DataState';
+
+// Constante de libellés (pas une donnée API) — redéfinie localement (15 libellés FR)
+const periodLabels = {
+  '1_jour': '1 Jour',
+  '1_semaine': '1 Semaine',
+  '2_semaines': '2 Semaines',
+  '3_semaines': '3 Semaines',
+  '1_mois': '1 Mois',
+  '2_mois': '2 Mois',
+  '3_mois': '3 Mois',
+  '5_mois': '5 Mois',
+  '6_mois': '6 Mois',
+  '7_mois': '7 Mois',
+  '8_mois': '8 Mois',
+  '9_mois': '9 Mois',
+  '10_mois': '10 Mois',
+  '11_mois': '11 Mois',
+  '1_an': '1 An',
+};
 
 export default function ReservationCartPage() {
   const navigate = useNavigate();
+  // Sports liés API (/api/sports) — icônes/enrichissement, jamais d'import statique
+  const { data: sports, status, error, reload } = useApiCollection(() => catalogService.sports());
   const [items, setItems] = useState([]);
 
   useEffect(() => {
@@ -35,6 +58,15 @@ export default function ReservationCartPage() {
         <h1 className="text-2xl font-bold text-gray-900 mb-6">Panier de Réservations <span className="text-gray-400 font-normal text-lg">({items.length})</span></h1>
 
         {items.length > 0 ? (
+          <DataState
+            status={status}
+            error={error}
+            isEmpty={status === 'succeeded' && sports.length === 0}
+            emptyTitle="Sports indisponibles"
+            emptyText="Le catalogue des sports est vide côté API."
+            onRetry={reload}
+            loadingMessage="Chargement du catalogue des sports..."
+          >
           <div className="flex flex-col lg:flex-row gap-6">
             <div className="flex-1 space-y-4">
               {items.map((item) => {
@@ -79,6 +111,7 @@ export default function ReservationCartPage() {
               </div>
             </div>
           </div>
+          </DataState>
         ) : (
           <div className="bg-white rounded-2xl border border-gray-200 text-center py-20">
             <i className="ri-calendar-line text-6xl text-gray-300 block mb-4"></i>

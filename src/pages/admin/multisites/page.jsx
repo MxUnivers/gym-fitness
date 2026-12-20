@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { gyms } from '../../../mocks/gyms';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { catalogService } from '../../../api/services';
+import DataState from '../../../components/DataState';
 
 export default function MultisitesPage() {
-  const [gymsList, setGymsList] = useState(gyms);
+  const { data: gymsList, setData: setGymsList, status, error, reload } = useApiCollection(catalogService.gyms, []);
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState('add');
   const [selectedGym, setSelectedGym] = useState(null);
@@ -60,6 +62,7 @@ export default function MultisitesPage() {
         </button>
       </div>
 
+      <DataState status={status} error={error} onRetry={reload} isEmpty={false}>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {gymsList.map((gym) => (
           <div key={gym.id} className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 hover:shadow-md transition-shadow">
@@ -90,6 +93,7 @@ export default function MultisitesPage() {
           </div>
         ))}
       </div>
+      </DataState>
 
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

@@ -1,9 +1,13 @@
 import { useState } from 'react';
-import { gyms } from '../../mocks/gyms';
+import { useApiCollection } from '../../hooks/useApiCollection';
+import { catalogService } from '../../api/services';
+import DataState from '../../components/DataState';
 
 export default function ContactPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [formStatus, setFormStatus] = useState(null);
+  // Salles liées API (/api/gyms) — jamais d'import statique
+  const { data: gyms, status, error, reload } = useApiCollection(() => catalogService.gyms());
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -192,6 +196,16 @@ export default function ContactPage() {
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <DataState
+              status={status}
+              error={error}
+              isEmpty={status === 'succeeded' && gyms.length === 0}
+              emptyTitle="Aucune salle disponible"
+              emptyText="Le jeu de données salles est vide côté API."
+              onRetry={reload}
+              loadingMessage="Chargement de nos salles..."
+            >
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {gyms.map((gym) => (
               <div key={gym.id} className="bg-white rounded-2xl p-6 border border-gray-200">
                 <div className="flex items-start gap-4">
@@ -206,6 +220,8 @@ export default function ContactPage() {
                 </div>
               </div>
             ))}
+            </div>
+            </DataState>
           </div>
           <div className="rounded-2xl overflow-hidden h-80 bg-gray-200">
             <iframe

@@ -1,8 +1,16 @@
 import { useState } from 'react';
-import { reservations as initialReservations } from '../../../mocks/reservations';
+import { useApiLive } from '../../../hooks/useApiLive';
+import { reservationsService, catalogService } from '../../../api/services';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import DataState from '../../../components/DataState';
+import { SafeField, LinkedDetail } from '../../../components/SafeField';
 
 export default function ReservationsPage() {
-  const [reservations, setReservations] = useState(initialReservations);
+  // Live webhook : la liste se recharge seule à chaque mutation (sans recharger la page).
+  const { data: reservations, setData: setReservations, status, error, reload } = useApiLive(() => reservationsService.list(), 'reservations', []);
+  // Référentiels pour la vérification du détail lié (info + détail par liaison).
+  const { data: gyms } = useApiCollection(() => catalogService.gyms(), []);
+  const { data: sportRefs } = useApiCollection(() => catalogService.sports(), []);
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('tous');
   const [filterSite, setFilterSite] = useState('tous');
@@ -81,6 +89,7 @@ export default function ReservationsPage() {
         </button>
       </div>
 
+      <DataState status={status} error={error} onRetry={reload} isEmpty={false}>
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -138,6 +147,7 @@ export default function ReservationsPage() {
           </div>
         )}
       </div>
+      </DataState>
 
       {showDetailModal && selectedRes && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -148,18 +158,23 @@ export default function ReservationsPage() {
             </div>
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
-                <div><p className="text-xs text-gray-500">Prénom</p><p className="text-sm font-medium text-gray-900">{selectedRes.firstName}</p></div>
-                <div><p className="text-xs text-gray-500">Nom</p><p className="text-sm font-medium text-gray-900">{selectedRes.lastName}</p></div>
-                <div><p className="text-xs text-gray-500">Indicatif</p><p className="text-sm font-medium text-gray-900">{selectedRes.indicatif}</p></div>
-                <div><p className="text-xs text-gray-500">Téléphone</p><p className="text-sm font-medium text-gray-900">{selectedRes.phone}</p></div>
-                <div><p className="text-xs text-gray-500">Site / Centre</p><p className="text-sm font-medium text-gray-900">{selectedRes.site}</p></div>
-                <div><p className="text-xs text-gray-500">Sport</p><p className="text-sm font-medium text-gray-900">{selectedRes.sport}</p></div>
-                <div><p className="text-xs text-gray-500">Pack</p><p className="text-sm font-medium text-gray-900">{selectedRes.pack}</p></div>
-                <div><p className="text-xs text-gray-500">Abonnement</p><p className="text-sm font-medium text-gray-900">{selectedRes.abonnement}</p></div>
-                <div><p className="text-xs text-gray-500">Date début</p><p className="text-sm font-medium text-gray-900">{new Date(selectedRes.startDate).toLocaleDateString('fr-FR')}</p></div>
-                <div><p className="text-xs text-gray-500">Date fin</p><p className="text-sm font-medium text-gray-900">{new Date(selectedRes.endDate).toLocaleDateString('fr-FR')}</p></div>
-                <div><p className="text-xs text-gray-500">Paiement</p><p className="text-sm font-medium text-gray-900">{selectedRes.paymentMethod}</p></div>
-                <div><p className="text-xs text-gray-500">Prix Total</p><p className="text-sm font-bold text-teal-600">{selectedRes.prixTotal.toLocaleString('fr-FR')} FCFA</p></div>
+                <div><p className="text-xs text-gray-500">Prénom</p><p className="text-sm font-medium text-gray-900"><SafeField obj={selectedRes} k="firstName" /></p></div>
+                <div><p className="text-xs text-gray-500">Nom</p><p className="text-sm font-medium text-gray-900"><SafeField obj={selectedRes} k="lastName" /></p></div>
+                <div><p className="text-xs text-gray-500">Indicatif</p><p className="text-sm font-medium text-gray-900"><SafeField obj={selectedRes} k="indicatif" /></p></div>
+                <div><p className="text-xs text-gray-500">Téléphone</p><p className="text-sm font-medium text-gray-900"><SafeField obj={selectedRes} k="phone" /></p></div>
+                <div><p className="text-xs text-gray-500">Site / Centre</p><p className="text-sm font-medium text-gray-900"><SafeField obj={selectedRes} k="site" /></p></div>
+                <div><p className="text-xs text-gray-500">Sport</p><p className="text-sm font-medium text-gray-900"><SafeField obj={selectedRes} k="sport" /></p></div>
+                <div><p className="text-xs text-gray-500">Pack</p><p className="text-sm font-medium text-gray-900"><SafeField obj={selectedRes} k="pack" /></p></div>
+                <div><p className="text-xs text-gray-500">Abonnement</p><p className="text-sm font-medium text-gray-900"><SafeField obj={selectedRes} k="abonnement" /></p></div>
+                <div><p className="text-xs text-gray-500">Date début</p><p className="text-sm font-medium text-gray-900"><SafeField value={selectedRes.startDate ? new Date(selectedRes.startDate).toLocaleDateString('fr-FR') : '—'} /></p></div>
+                <div><p className="text-xs text-gray-500">Date fin</p><p className="text-sm font-medium text-gray-900"><SafeField value={selectedRes.endDate ? new Date(selectedRes.endDate).toLocaleDateString('fr-FR') : '—'} /></p></div>
+                <div><p className="text-xs text-gray-500">Paiement</p><p className="text-sm font-medium text-gray-900"><SafeField obj={selectedRes} k="paymentMethod" /></p></div>
+                <div><p className="text-xs text-gray-500">Prix Total</p><p className="text-sm font-bold text-teal-600"><SafeField value={typeof selectedRes.prixTotal === 'number' ? `${selectedRes.prixTotal.toLocaleString('fr-FR')} FCFA` : '—'} /></p></div>
+              </div>
+              <div className="bg-teal-50/50 rounded-lg p-3 space-y-2">
+                <p className="text-xs font-semibold text-teal-800 uppercase">Vérification données liées</p>
+                <LinkedDetail label="Site" value={selectedRes.site} referential={gyms.map((g) => g.name)} kind="Salle" />
+                <LinkedDetail label="Sport" value={selectedRes.sport} referential={sportRefs.map((s) => s.name)} kind="Sport" />
               </div>
               {selectedRes.notes && (
                 <div className="bg-gray-50 rounded-lg p-3">

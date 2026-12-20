@@ -1,11 +1,29 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { sports, periodLabels } from '../../mocks/sports';
-import { coaches } from '../../mocks/coaches';
-import { products } from '../../mocks/products';
-import { events } from '../../mocks/events';
-import { gyms } from '../../mocks/gyms';
-import { reservations } from '../../mocks/reservations';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { fetchCatalog } from '../../store/slices/catalogSlice';
+import { fetchProducts } from '../../store/slices/productsSlice';
+import { fetchReservations } from '../../store/slices/reservationsSlice';
+import SplashScreen from '../../components/SplashScreen';
+
+// Constante de libellés (pas une donnée API) — redéfinie localement (15 libellés FR)
+const periodLabels = {
+  '1_jour': '1 Jour',
+  '1_semaine': '1 Semaine',
+  '2_semaines': '2 Semaines',
+  '3_semaines': '3 Semaines',
+  '1_mois': '1 Mois',
+  '2_mois': '2 Mois',
+  '3_mois': '3 Mois',
+  '5_mois': '5 Mois',
+  '6_mois': '6 Mois',
+  '7_mois': '7 Mois',
+  '8_mois': '8 Mois',
+  '9_mois': '9 Mois',
+  '10_mois': '10 Mois',
+  '11_mois': '11 Mois',
+  '1_an': '1 An',
+};
 
 const sponsors = [
   { name: 'Nike', logo: 'https://readdy.ai/api/search-image?query=nike%20brand%20logo%20on%20clean%20white%20background%2C%20iconic%20swoosh%20symbol%2C%20minimalist%20sportswear%20branding%2C%20professional%20logo%20photography&width=200&height=100&seq=sp1&orientation=landscape' },
@@ -112,6 +130,12 @@ const sportColorMap = {
 };
 
 function GymCalendar() {
+  // Données liées via Redux (mêmes jeux que la Home) — affichage conditionnel si vide
+  const catalog = useAppSelector((s) => s.catalog);
+  const reservationsState = useAppSelector((s) => s.reservations);
+  const gyms = catalog.gyms;
+  const events = catalog.events;
+  const reservations = reservationsState.items;
   const today = new Date();
   const [calMonth, setCalMonth] = useState(today.getMonth());
   const [calYear, setCalYear] = useState(today.getFullYear());
@@ -401,6 +425,18 @@ function GymCalendar() {
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  // Jeux de données liés via Redux + API backend (Splash pendant 'loading')
+  const catalog = useAppSelector((s) => s.catalog);
+  const productsState = useAppSelector((s) => s.products);
+  const reservationsState = useAppSelector((s) => s.reservations);
+  const sports = catalog.sports.length ? catalog.sports : [];
+  const coaches = catalog.coaches.length ? catalog.coaches : [];
+  const gyms = catalog.gyms.length ? catalog.gyms : [];
+  const events = catalog.events.length ? catalog.events : [];
+  const products = productsState.items.length ? productsState.items : [];
+  const reservations = reservationsState.items.length ? reservationsState.items : [];
+  const catalogLoading = catalog.status === 'loading' || productsState.status === 'loading' || reservationsState.status === 'loading';
   const [activeTab, setActiveTab] = useState('sport');
   const [selectedSport, setSelectedSport] = useState(null);
   const [selectedPeriod, setSelectedPeriod] = useState(null);
@@ -419,6 +455,21 @@ export default function HomePage() {
     window.addEventListener('scroll', onScroll);
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    dispatch(fetchCatalog());
+    dispatch(fetchProducts());
+    dispatch(fetchReservations());
+  }, [dispatch]);
+
+  // Splash plein écran au 1er chargement (jeu de données vide + loading) — affichage conditionnel respecté
+  if (catalogLoading && sports.length === 0 && products.length === 0) {
+    return (
+      <div className="min-h-screen bg-white">
+        <SplashScreen message="Chargement de la salle... (sports, coachs, boutique, planning)" />
+      </div>
+    );
+  }
 
   const today = new Date();
   const calendarDays = generateCalendarDays(calendarYear, calendarMonth);
@@ -477,15 +528,14 @@ export default function HomePage() {
     const reservation = {
       id: Date.now(),
       sport: selectedSport.name,
-      site: gyms[0].name,
+      site: gyms[0]?.name ?? 'FitZone Cocody',
       pack: selectedPeriod,
       abonnement: 'Standard',
       price: getSportPrice(),
       startDate: start.toISOString().split('T')[0],
       endDate: end.toISOString().split('T')[0],
     };
-    const existing = JSON.parse(localStorage.getItem('reservationCart') || '[]');
-    localStorage.setItem('reservationCart', JSON.stringify([...existing, reservation]));
+    dispatch({ type: 'cart/addReservation', payload: reservation });
     navigate('/reservation-cart');
   };
 
@@ -501,8 +551,7 @@ export default function HomePage() {
       startDate: new Date().toISOString().split('T')[0],
       type: 'coach',
     };
-    const existing = JSON.parse(localStorage.getItem('reservationCart') || '[]');
-    localStorage.setItem('reservationCart', JSON.stringify([...existing, reservation]));
+    dispatch({ type: 'cart/addReservation', payload: reservation });
     navigate('/reservation-cart');
   };
 

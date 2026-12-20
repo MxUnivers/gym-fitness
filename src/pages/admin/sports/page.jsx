@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { sports as initialSports, periodLabels } from '../../../mocks/sports';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { catalogService } from '../../../api/services';
+import DataState from '../../../components/DataState';
+
+// Libellés de périodes : constante locale (pas une donnée API, donc pas de hook).
+const periodLabels = {
+  '1_jour': '1 Jour', '1_semaine': '1 Semaine', '2_semaines': '2 Semaines', '3_semaines': '3 Semaines',
+  '1_mois': '1 Mois', '2_mois': '2 Mois', '3_mois': '3 Mois', '5_mois': '5 Mois',
+  '6_mois': '6 Mois', '7_mois': '7 Mois', '8_mois': '8 Mois', '9_mois': '9 Mois',
+  '10_mois': '10 Mois', '11_mois': '11 Mois', '1_an': '1 An',
+};
 
 const periodKeys = [
   '1_jour', '1_semaine', '2_semaines', '3_semaines',
@@ -9,7 +19,7 @@ const periodKeys = [
 ];
 
 export default function SportsPage() {
-  const [sportsList, setSportsList] = useState(initialSports);
+  const { data: sportsList, setData: setSportsList, status, error, reload } = useApiCollection(() => catalogService.sports(), []);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -91,6 +101,7 @@ export default function SportsPage() {
         </button>
       </div>
 
+      <DataState status={status} error={error} onRetry={reload} loadingMessage="Chargement des sports...">
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
         {sportsList.map(sport => (
           <div key={sport.id} className="bg-white rounded-xl border border-gray-200 p-5 hover:border-teal-200 transition-colors">
@@ -115,6 +126,7 @@ export default function SportsPage() {
           </div>
         ))}
       </div>
+      </DataState>
 
       {(showAddModal || showEditModal) && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

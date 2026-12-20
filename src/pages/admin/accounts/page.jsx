@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { accounts } from '../../../mocks/accounts';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { accountsService } from '../../../api/services';
+import DataState from '../../../components/DataState';
 
 export default function AccountsPage() {
-  const [accountsList, setAccountsList] = useState(accounts);
+  const { data: accountsList, setData: setAccountsList, status, error, reload } = useApiCollection(() => accountsService.list());
   const [modalType, setModalType] = useState(null);
   const [selectedAccount, setSelectedAccount] = useState(null);
   const [filterRole, setFilterRole] = useState('Tous');
@@ -114,6 +116,15 @@ export default function AccountsPage() {
         </div>
       </div>
 
+      <DataState
+        status={status}
+        error={error}
+        onRetry={reload}
+        isEmpty={status === 'succeeded' && filteredAccounts.length === 0 && filterRole === 'Tous' && filterStatus === 'Tous'}
+        emptyTitle="Aucun compte"
+        emptyText="Aucun compte utilisateur pour le moment."
+        loadingMessage="Chargement des comptes..."
+      >
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -159,6 +170,7 @@ export default function AccountsPage() {
           </table>
         </div>
       </div>
+      </DataState>
 
       {(modalType === 'add' || modalType === 'edit') && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">

@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { events as initialEvents } from '../../../mocks/events';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { catalogService } from '../../../api/services';
+import DataState from '../../../components/DataState';
 
 const categoryOptions = ['Compétition', 'Masterclass', 'Événement', 'Séminaire', 'Atelier', 'Tournoi'];
 
 export default function AdminEventsPage() {
-  const [events, setEvents] = useState(initialEvents);
+  const { data: events, setData: setEvents, status, error, reload } = useApiCollection(() => catalogService.events(), []);
   const [showModal, setShowModal] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null);
@@ -86,6 +88,7 @@ export default function AdminEventsPage() {
         </button>
       </div>
 
+      <DataState status={status} error={error} onRetry={reload} loadingMessage="Chargement des événements...">
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
@@ -186,6 +189,7 @@ export default function AdminEventsPage() {
           <p className="text-gray-500">Aucun événement trouvé</p>
         </div>
       )}
+      </DataState>
 
       {/* Modal Create/Edit */}
       {showModal && (

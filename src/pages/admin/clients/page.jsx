@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { clients as initialClients } from '../../../mocks/clients';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { clientsService } from '../../../api/services';
+import DataState from '../../../components/DataState';
 
 export default function ClientsPage() {
-  const [clients, setClients] = useState(initialClients);
+  const { data: clients, setData: setClients, status, error, reload } = useApiCollection(() => clientsService.list());
   const [search, setSearch] = useState('');
   const [filterStatus, setFilterStatus] = useState('tous');
   const [showDetailModal, setShowDetailModal] = useState(false);
@@ -39,6 +41,15 @@ export default function ClientsPage() {
         </select>
       </div>
 
+      <DataState
+        status={status}
+        error={error}
+        onRetry={reload}
+        isEmpty={status === 'succeeded' && clients.length === 0}
+        emptyTitle="Aucun client"
+        emptyText="Aucun client inscrit pour le moment."
+        loadingMessage="Chargement des clients..."
+      >
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white rounded-xl border border-gray-200 p-4">
           <p className="text-xs text-gray-500 mb-1">Total clients</p>
@@ -50,11 +61,11 @@ export default function ClientsPage() {
         </div>
         <div className="bg-white rounded-xl border border-gray-200 p-4">
           <p className="text-xs text-gray-500 mb-1">Total réservations</p>
-          <p className="text-2xl font-bold text-teal-600">{clients.reduce((sum, c) => sum + c.totalReservations, 0)}</p>
+          <p className="text-2xl font-bold text-teal-600">{clients.reduce((sum, c) => sum + (c.totalReservations || 0), 0)}</p>
         </div>
         <div className="bg-white rounded-xl border border-gray-200 p-4">
           <p className="text-xs text-gray-500 mb-1">Revenus clients</p>
-          <p className="text-lg font-bold text-gray-900">{clients.reduce((sum, c) => sum + c.totalSpent, 0).toLocaleString('fr-FR')} FCFA</p>
+          <p className="text-lg font-bold text-gray-900">{clients.reduce((sum, c) => sum + (c.totalSpent || 0), 0).toLocaleString('fr-FR')} FCFA</p>
         </div>
       </div>
 
@@ -98,7 +109,7 @@ export default function ClientsPage() {
                     <span className={`px-2 py-0.5 text-xs font-medium rounded-full whitespace-nowrap ${client.abonnement === 'Premium' ? 'bg-amber-100 text-amber-700' : client.abonnement === 'Standard' ? 'bg-teal-100 text-teal-700' : 'bg-gray-100 text-gray-700'}`}>{client.abonnement}</span>
                   </td>
                   <td className="px-4 py-3 text-sm font-medium text-gray-900">{client.totalReservations}</td>
-                  <td className="px-4 py-3 text-sm font-semibold text-gray-900">{client.totalSpent.toLocaleString('fr-FR')} FCFA</td>
+                  <td className="px-4 py-3 text-sm font-semibold text-gray-900">{(client.totalSpent || 0).toLocaleString('fr-FR')} FCFA</td>
                   <td className="px-4 py-3">
                     <button onClick={() => toggleStatus(client.id)} className="cursor-pointer">
                       <span className={`px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap ${client.status === 'actif' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-700'}`}>{client.status}</span>
@@ -122,6 +133,7 @@ export default function ClientsPage() {
           </div>
         )}
       </div>
+      </DataState>
 
       {showDetailModal && selectedClient && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
@@ -144,8 +156,8 @@ export default function ClientsPage() {
                 <div><p className="text-xs text-gray-500">Sport pratiqué</p><p className="text-sm font-medium text-gray-900">{selectedClient.sport}</p></div>
                 <div><p className="text-xs text-gray-500">Abonnement</p><p className="text-sm font-medium text-gray-900">{selectedClient.abonnement}</p></div>
                 <div><p className="text-xs text-gray-500">Adresse</p><p className="text-sm font-medium text-gray-900">{selectedClient.address}</p></div>
-                <div><p className="text-xs text-gray-500">Inscrit le</p><p className="text-sm font-medium text-gray-900">{new Date(selectedClient.registeredAt).toLocaleDateString('fr-FR')}</p></div>
-                <div><p className="text-xs text-gray-500">Dernière connexion</p><p className="text-sm font-medium text-gray-900">{new Date(selectedClient.lastLogin).toLocaleDateString('fr-FR')}</p></div>
+                <div><p className="text-xs text-gray-500">Inscrit le</p><p className="text-sm font-medium text-gray-900">{selectedClient.registeredAt ? new Date(selectedClient.registeredAt).toLocaleDateString('fr-FR') : '—'}</p></div>
+                <div><p className="text-xs text-gray-500">Dernière connexion</p><p className="text-sm font-medium text-gray-900">{selectedClient.lastLogin ? new Date(selectedClient.lastLogin).toLocaleDateString('fr-FR') : '—'}</p></div>
               </div>
               <div className="grid grid-cols-2 gap-4 bg-gray-50 rounded-lg p-4">
                 <div className="text-center">
@@ -153,7 +165,7 @@ export default function ClientsPage() {
                   <p className="text-xs text-gray-600">Réservations</p>
                 </div>
                 <div className="text-center">
-                  <p className="text-lg font-bold text-gray-900">{selectedClient.totalSpent.toLocaleString('fr-FR')}</p>
+                  <p className="text-lg font-bold text-gray-900">{(selectedClient.totalSpent || 0).toLocaleString('fr-FR')}</p>
                   <p className="text-xs text-gray-600">FCFA dépensés</p>
                 </div>
               </div>

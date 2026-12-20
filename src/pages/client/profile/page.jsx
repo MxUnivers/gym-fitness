@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { reservations } from '../../../mocks/reservations';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { reservationsService } from '../../../api/services';
+import DataState from '../../../components/DataState';
 
 export default function ClientProfilePage() {
   const navigate = useNavigate();
+  // Réservations liées API (/api/reservations) — jamais d'import statique
+  const { data: reservations, status, error, reload } = useApiCollection(() => reservationsService.list());
   const [activeTab, setActiveTab] = useState('profile');
   const [isEditing, setIsEditing] = useState(false);
   const [profileData, setProfileData] = useState({
@@ -110,6 +114,13 @@ export default function ClientProfilePage() {
         )}
 
         {activeTab === 'reservations' && (
+          <DataState
+            status={status}
+            error={error}
+            isEmpty={false}
+            onRetry={reload}
+            loadingMessage="Chargement de vos réservations..."
+          >
           <div className="space-y-4">
             {myReservations.map(res => (
               <div key={res.id} className="bg-white rounded-2xl border border-gray-200 p-5">
@@ -141,6 +152,7 @@ export default function ClientProfilePage() {
               </div>
             )}
           </div>
+          </DataState>
         )}
       </div>
     </div>

@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { products } from '../../mocks/products';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { fetchProducts } from '../../store/slices/productsSlice';
+import DataState from '../../components/DataState';
 
 const categories = ['Tous', 'Équipements', 'Vêtements', 'Compléments', 'Accessoires'];
 const sortOptions = [
@@ -12,20 +14,27 @@ const sortOptions = [
 
 export default function BoutiquePage() {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  // Données liées via Redux + API backend (/api/products). Splash tant que status === 'loading'.
+  const { items: products, status, error } = useAppSelector((s) => s.products);
+  const cartItems = useAppSelector((s) => s.cart.productCart);
   const [activeCategory, setActiveCategory] = useState('Tous');
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('default');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [cartCount, setCartCount] = useState(0);
+
+  const cartCount = cartItems.reduce((s, i) => s + i.quantity, 0);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 50);
     window.addEventListener('scroll', onScroll);
-    const cart = JSON.parse(localStorage.getItem('productCart') || '[]');
-    setCartCount(cart.reduce((s, i) => s + i.quantity, 0));
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  useEffect(() => {
+    dispatch(fetchProducts());
+  }, [dispatch]);
 
   let filtered = products.filter((p) => {
     const matchCat = activeCategory === 'Tous' || p.category === activeCategory.toLowerCase();
@@ -142,7 +151,16 @@ export default function BoutiquePage() {
             ))}
           </div>
 
-          {/* Products Grid */}
+          {/* Products Grid — affichage conditionnel : Splash / Erreur / Vide / Données */}
+          <DataState
+            status={status}
+            error={error}
+            isEmpty={status === 'succeeded' && filtered.length === 0 && !searchQuery && activeCategory === 'Tous'}
+            emptyTitle="Aucun produit disponible"
+            emptyText="Le jeu de données produits est vide pour le moment."
+            onRetry={() => dispatch(fetchProducts())}
+            loadingMessage="Chargement de la boutique..."
+          >
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
             {filtered.map((product, i) => (
               <div
@@ -182,15 +200,15 @@ export default function BoutiquePage() {
                 </div>
               </div>
             ))}
+            {status === 'succeeded' && filtered.length === 0 && (searchQuery || activeCategory !== 'Tous') && (
+              <div className="text-center py-20 col-span-full">
+                <i className="ri-shopping-bag-line text-6xl text-gray-300 mb-4"></i>
+                <p className="text-gray-500 text-lg">Aucun produit trouvé</p>
+                <button onClick={() => { setSearchQuery(''); setActiveCategory('Tous'); }} className="mt-4 text-teal-600 hover:text-teal-700 text-sm font-medium cursor-pointer">Réinitialiser les filtres</button>
+              </div>
+            )}
           </div>
-
-          {filtered.length === 0 && (
-            <div className="text-center py-20">
-              <i className="ri-shopping-bag-line text-6xl text-gray-300 mb-4"></i>
-              <p className="text-gray-500 text-lg">Aucun produit trouvé</p>
-              <button onClick={() => { setSearchQuery(''); setActiveCategory('Tous'); }} className="mt-4 text-teal-600 hover:text-teal-700 text-sm font-medium cursor-pointer">Réinitialiser les filtres</button>
-            </div>
-          )}
+          </DataState>
         </div>
       </div>
     </div>

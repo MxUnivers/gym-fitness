@@ -1,11 +1,26 @@
 import { useState } from 'react';
-import { coaches as initialCoaches } from '../../../mocks/coaches';
-import { gyms } from '../../../mocks/gyms';
-import { courses } from '../../../mocks/courses';
-import { sports } from '../../../mocks/sports';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { catalogService, coursesService } from '../../../api/services';
+import DataState from '../../../components/DataState';
 
 export default function CoachesPage() {
-  const [coaches, setCoaches] = useState(initialCoaches.map(c => ({ ...c, sports: c.specialty ? [c.specialty] : [] })));
+  const { data: coaches, setData: setCoaches, status: coachesStatus, error: coachesError, reload: reloadCoaches } = useApiCollection(() =>
+    catalogService.coaches().then((list) => list.map((c) => ({ ...c, sports: c.specialty ? [c.specialty] : [] })))
+  );
+  const { data: gyms, status: gymsStatus, error: gymsError, reload: reloadGyms } = useApiCollection(() => catalogService.gyms());
+  const { data: courses, status: coursesStatus, error: coursesError, reload: reloadCourses } = useApiCollection(() => coursesService.list());
+  const { data: sports, status: sportsStatus, error: sportsError, reload: reloadSports } = useApiCollection(() => catalogService.sports());
+
+  const status = [coachesStatus, gymsStatus, coursesStatus, sportsStatus].includes('loading')
+    ? 'loading'
+    : [coachesStatus, gymsStatus, coursesStatus, sportsStatus].includes('failed')
+      ? 'failed'
+      : 'succeeded';
+  const error = coachesError || gymsError || coursesError || sportsError;
+  const reload = () => { reloadCoaches(); reloadGyms(); reloadCourses(); reloadSports(); };
+  // Noms des sports via l'API catalogue (catalogService.sports) — pas d'import statique.
+  const sportNames = sports.map((s) => s.name);
+
   const [showAddModal, setShowAddModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -19,7 +34,7 @@ export default function CoachesPage() {
     firstName: '', lastName: '', specialty: '', phone: '', email: '', gymId: '', photo: ''
   });
 
-  const specialties = [
+  const specialties = sportNames.length > 0 ? sportNames : [
     'Yoga & Pilates', 'Musculation & CrossFit', 'Cardio Training', 'Zumba & Danse',
     'Boxe & Arts Martiaux', 'Fitness & Aérobic', 'Natation', 'Spinning'
   ];
@@ -42,7 +57,7 @@ export default function CoachesPage() {
     const gym = gyms.find(g => g.id === parseInt(formData.gymId));
     setCoaches(coaches.map(coach => coach.id === selectedCoach.id ? {
       ...coach, firstName: formData.firstName, lastName: formData.lastName, specialty: formData.specialty,
-      phone: formData.phone, email: formData.email, gym: gym?.name || '', gymId: parseInt(formData.gymId),
+      phone: formData.phone, email: formData.email, gym: gym?.name || coach.gym, gymId: parseInt(formData.gymId) || coach.gymId,
       photo: formData.photo || coach.photo
     } : coach));
     setShowEditModal(false);
@@ -58,6 +73,7 @@ export default function CoachesPage() {
   const handleAddSport = () => {
     if (!selectedSportToAdd) return;
     setCoaches(coaches.map(coach => coach.id === selectedCoach.id ? { ...coach, sports: [...(coach.sports || []), selectedSportToAdd] } : coach));
+    setSelectedCoach(selectedCoach ? { ...selectedCoach, sports: [...(selectedCoach.sports || []), selectedSportToAdd] } : null);
     setShowAddSportModal(false);
     setSelectedSportToAdd('');
   };
@@ -65,6 +81,7 @@ export default function CoachesPage() {
   const handleRemoveSport = () => {
     if (!selectedSportToRemove) return;
     setCoaches(coaches.map(coach => coach.id === selectedCoach.id ? { ...coach, sports: (coach.sports || []).filter(s => s !== selectedSportToRemove) } : coach));
+    setSelectedCoach(selectedCoach ? { ...selectedCoach, sports: (selectedCoach.sports || []).filter(s => s !== selectedSportToRemove) } : null);
     setShowRemoveSportModal(false);
     setSelectedSportToRemove('');
   };
@@ -79,7 +96,7 @@ export default function CoachesPage() {
 
   const openEditModal = (coach) => {
     setSelectedCoach(coach);
-    setFormData({ firstName: coach.firstName, lastName: coach.lastName, specialty: coach.specialty, phone: coach.phone, email: coach.email, gymId: coach.gymId.toString(), photo: coach.photo });
+    setFormData({ firstName: coach.firstName, lastName: coach.lastName, specialty: coach.specialty, phone: coach.phone, email: coach.email, gymId: String(coach.gymId ?? ''), photo: coach.photo });
     setShowEditModal(true);
   };
 
@@ -97,6 +114,15 @@ export default function CoachesPage() {
         </button>
       </div>
 
+      <DataState
+        status={status}
+        error={error}
+        onRetry={reload}
+        isEmpty={status === 'succeeded' && coaches.length === 0}
+        emptyTitle="Aucun coach"
+        emptyText="Aucun coach enregistré pour le moment."
+        loadingMessage="Chargement des coachs..."
+      >
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -162,6 +188,7 @@ export default function CoachesPage() {
           </table>
         </div>
       </div>
+      </DataState>
 
       {(showAddModal || showEditModal) && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

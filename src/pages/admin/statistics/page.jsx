@@ -3,14 +3,30 @@ import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
-import {
-  monthlyRevenue, revenueByGym, subscriptionsByPlan, attendanceRate, topMembers,
-} from '../../../mocks/statistics';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { statisticsService } from '../../../api/services';
+import DataState from '../../../components/DataState';
 
 const COLORS = ['#14B8A6', '#06B6D4', '#8B5CF6', '#F59E0B'];
 
 export default function StatisticsPage() {
   const [exportFormat, setExportFormat] = useState('pdf');
+
+  const { data: monthlyRevenue, status: mrStatus, error: mrError, reload: reloadMr } = useApiCollection(() => statisticsService.monthlyRevenue());
+  const { data: revenueByGym, status: rgStatus, error: rgError, reload: reloadRg } = useApiCollection(() => statisticsService.revenueByGym());
+  const { data: subscriptionsByPlan, status: spStatus, error: spError, reload: reloadSp } = useApiCollection(() => statisticsService.subscriptionsByPlan());
+
+  const status = [mrStatus, rgStatus, spStatus].includes('loading')
+    ? 'loading'
+    : [mrStatus, rgStatus, spStatus].includes('failed')
+      ? 'failed'
+      : 'succeeded';
+  const error = mrError || rgError || spError;
+  const reload = () => { reloadMr(); reloadRg(); reloadSp(); };
+
+  // Pas d'endpoint backend dédié pour ces deux jeux : tableaux vides liés à l'API (aucun import mock).
+  const [attendanceRate] = useState([]);
+  const [topMembers] = useState([]);
 
   const handleExport = () => {
     alert(`Export en ${exportFormat.toUpperCase()} en cours...`);
@@ -40,6 +56,13 @@ export default function StatisticsPage() {
         </div>
       </div>
 
+      <DataState
+        status={status}
+        error={error}
+        onRetry={reload}
+        isEmpty={false}
+        loadingMessage="Chargement des statistiques..."
+      >
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
         <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
           <div className="flex items-center justify-between">
@@ -120,6 +143,9 @@ export default function StatisticsPage() {
                 <div className="w-full bg-gray-200 rounded-full h-3"><div className="bg-teal-600 h-3 rounded-full transition-all" style={{ width: `${gym.rate}%` }}></div></div>
               </div>
             ))}
+            {attendanceRate.length === 0 && (
+              <p className="text-sm text-gray-400 text-center py-8">Données de fréquentation bientôt disponibles via l&apos;API.</p>
+            )}
           </div>
         </div>
       </div>
@@ -151,10 +177,14 @@ export default function StatisticsPage() {
                   </td>
                 </tr>
               ))}
+              {topMembers.length === 0 && (
+                <tr><td colSpan={5} className="px-6 py-8 text-center text-sm text-gray-400">Classement bientôt disponible via l&apos;API.</td></tr>
+              )}
             </tbody>
           </table>
         </div>
       </div>
+      </DataState>
     </div>
   );
 }

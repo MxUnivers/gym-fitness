@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { courses as initialCourses } from '../../../mocks/courses';
-import { coaches } from '../../../mocks/coaches';
-import { gyms } from '../../../mocks/gyms';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { coursesService, catalogService } from '../../../api/services';
+import DataState from '../../../components/DataState';
 
 export default function CoursesPage() {
-  const [courses, setCourses] = useState(initialCourses);
+  const { data: courses, setData: setCourses, status, error, reload } = useApiCollection(coursesService.list, []);
+  const { data: coaches } = useApiCollection(catalogService.coaches, []);
+  const { data: gyms } = useApiCollection(catalogService.gyms, []);
   const [view, setView] = useState('calendar');
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [showAddModal, setShowAddModal] = useState(false);
@@ -154,7 +156,9 @@ export default function CoursesPage() {
         </div>
         <button onClick={() => setShowAddModal(true)} className="px-4 py-2 bg-teal-600 text-white rounded-lg hover:bg-teal-700 transition-colors text-sm font-medium whitespace-nowrap flex items-center gap-2 cursor-pointer"><i className="ri-add-line"></i>Ajouter un cours</button>
       </div>
+      <DataState status={status} error={error} onRetry={reload} isEmpty={false}>
       {view === 'calendar' ? renderCalendarView() : renderListView()}
+      </DataState>
 
       {(showAddModal || showEditModal) && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

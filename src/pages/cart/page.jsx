@@ -1,26 +1,20 @@
-import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { updateProductQty, removeProduct } from '../../store/slices/cartSlice';
 
 export default function CartPage() {
   const navigate = useNavigate();
-  const [cartItems, setCartItems] = useState([]);
-
-  useEffect(() => {
-    const stored = JSON.parse(localStorage.getItem('productCart') || '[]');
-    setCartItems(stored);
-  }, []);
+  const dispatch = useAppDispatch();
+  // Panier lié à Redux (lui-même lié à Product via addProduct) + persisté en localStorage
+  const cartItems = useAppSelector((s) => s.cart.productCart);
 
   const updateQty = (id, qty) => {
     if (qty < 1) return;
-    const updated = cartItems.map((item) => (item.id === id ? { ...item, quantity: qty } : item));
-    setCartItems(updated);
-    localStorage.setItem('productCart', JSON.stringify(updated));
+    dispatch(updateProductQty({ id, quantity: qty }));
   };
 
   const removeItem = (id) => {
-    const updated = cartItems.filter((item) => item.id !== id);
-    setCartItems(updated);
-    localStorage.setItem('productCart', JSON.stringify(updated));
+    dispatch(removeProduct(id));
   };
 
   const subtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);

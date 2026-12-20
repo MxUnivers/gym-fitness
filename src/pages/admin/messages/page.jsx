@@ -1,13 +1,21 @@
-import { useState } from 'react';
-import { messages as initialMessages } from '../../../mocks/messages';
+import { useState, useEffect } from 'react';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { messagesService } from '../../../api/services';
+import DataState from '../../../components/DataState';
 
 export default function MessagesPage() {
-  const [messages, setMessages] = useState(initialMessages);
-  const [selectedMsg, setSelectedMsg] = useState(messages[0]);
+  const { data: messages, setData: setMessages, status, error, reload } = useApiCollection(() => messagesService.list());
+  const [selectedMsg, setSelectedMsg] = useState(null);
   const [replyText, setReplyText] = useState('');
   const [filterStatus, setFilterStatus] = useState('tous');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [msgToDelete, setMsgToDelete] = useState(null);
+
+  useEffect(() => {
+    if (status === 'succeeded' && messages.length > 0 && !selectedMsg) {
+      setSelectedMsg(messages[0]);
+    }
+  }, [status, messages, selectedMsg]);
 
   const filtered = messages.filter(m => filterStatus === 'tous' || m.status === filterStatus);
 
@@ -21,8 +29,8 @@ export default function MessagesPage() {
     const newReply = {
       id: `REP${Date.now()}`, author: 'Admin', message: replyText, date: new Date().toISOString(),
     };
-    setMessages(messages.map(m => m.id === selectedMsg.id ? { ...m, status: 'répondu', replies: [...m.replies, newReply] } : m));
-    setSelectedMsg({ ...selectedMsg, status: 'répondu', replies: [...selectedMsg.replies, newReply] });
+    setMessages(messages.map(m => m.id === selectedMsg.id ? { ...m, status: 'répondu', replies: [...(m.replies || []), newReply] } : m));
+    setSelectedMsg({ ...selectedMsg, status: 'répondu', replies: [...(selectedMsg.replies || []), newReply] });
     setReplyText('');
   };
 
@@ -45,6 +53,15 @@ export default function MessagesPage() {
   };
 
   return (
+    <DataState
+      status={status}
+      error={error}
+      onRetry={reload}
+      isEmpty={status === 'succeeded' && messages.length === 0}
+      emptyTitle="Aucun message"
+      emptyText="La boîte de réception est vide pour le moment."
+      loadingMessage="Chargement des messages..."
+    >
     <div className="flex gap-4 h-[calc(100vh-200px)]">
       <div className="w-80 flex flex-col bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="p-4 border-b border-gray-200">
@@ -112,7 +129,7 @@ export default function MessagesPage() {
                   <p className="text-xs text-gray-400 mt-1 ml-1">{formatDate(selectedMsg.date)}</p>
                 </div>
               </div>
-              {selectedMsg.replies.map((reply) => (
+              {(selectedMsg.replies || []).map((reply) => (
                 <div key={reply.id} className="flex gap-3 flex-row-reverse">
                   <div className="w-9 h-9 flex items-center justify-center bg-teal-600 rounded-full flex-shrink-0"><i className="ri-admin-line text-white text-sm"></i></div>
                   <div className="flex-1">
@@ -158,5 +175,6 @@ export default function MessagesPage() {
         </div>
       )}
     </div>
+    </DataState>
   );
 }

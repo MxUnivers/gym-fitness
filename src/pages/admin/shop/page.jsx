@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { products as initialProducts } from '../../../mocks/products';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { productsService } from '../../../api/services';
+import DataState from '../../../components/DataState';
 
 export default function ShopPage() {
-  const [products, setProducts] = useState(initialProducts);
+  const { data: products, setData: setProducts, status, error, reload } = useApiCollection(productsService.list, []);
   const [showModal, setShowModal] = useState(false);
   const [modalType, setModalType] = useState('add');
   const [selectedProduct, setSelectedProduct] = useState(null);
@@ -39,7 +41,7 @@ export default function ShopPage() {
     e.preventDefault();
     if (modalType === 'add') {
       const newProduct = {
-        id: Math.max(...products.map(p => p.id)) + 1, name: formData.name, category: formData.category,
+        id: products.length ? Math.max(...products.map(p => p.id)) + 1 : 1, name: formData.name, category: formData.category,
         price: parseInt(formData.price), stock: parseInt(formData.stock), image: formData.image,
         description: formData.description, status: parseInt(formData.stock) > 0 ? 'disponible' : 'rupture'
       };
@@ -101,6 +103,7 @@ export default function ShopPage() {
         </div>
       </div>
 
+      <DataState status={status} error={error} onRetry={reload} loadingMessage="Chargement des produits...">
       {viewMode === 'grid' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
           {filteredProducts.map(product => (
@@ -167,6 +170,8 @@ export default function ShopPage() {
           </div>
         </div>
       )}
+
+      </DataState>
 
       {showModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

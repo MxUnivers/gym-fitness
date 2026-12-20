@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { reservations } from '../../../mocks/reservations';
-import { events } from '../../../mocks/events';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { reservationsService, catalogService } from '../../../api/services';
+import DataState from '../../../components/DataState';
 
 const DAYS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
 const MONTHS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
@@ -23,6 +24,12 @@ const statusColors = {
 };
 
 export default function CalendarPage() {
+  const { data: reservations, status: resStatus, error: resError, reload: reloadRes } = useApiCollection(() => reservationsService.list());
+  const { data: events, status: evtStatus, error: evtError, reload: reloadEvt } = useApiCollection(() => catalogService.events());
+  const status = resStatus === 'loading' || evtStatus === 'loading' ? 'loading' : (resStatus === 'failed' || evtStatus === 'failed' ? 'failed' : 'succeeded');
+  const error = resError || evtError;
+  const reload = () => { reloadRes(); reloadEvt(); };
+
   const today = new Date(2026, 3, 24);
   const [currentDate, setCurrentDate] = useState(new Date(2026, 3, 1));
   const [selectedDay, setSelectedDay] = useState(today);
@@ -99,6 +106,13 @@ export default function CalendarPage() {
   };
 
   return (
+    <DataState
+      status={status}
+      error={error}
+      onRetry={reload}
+      isEmpty={false}
+      loadingMessage="Chargement du calendrier..."
+    >
     <div className="space-y-4 h-full">
       {/* Stats bar */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
@@ -392,5 +406,6 @@ export default function CalendarPage() {
         </div>
       )}
     </div>
+    </DataState>
   );
 }

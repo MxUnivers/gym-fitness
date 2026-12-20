@@ -1,9 +1,14 @@
-import { useNavigate } from 'react-router-dom';
-import { reservations } from '../../mocks/reservations';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useApiCollection } from '../../hooks/useApiCollection';
+import { reservationsService } from '../../api/services';
+import DataState from '../../components/DataState';
 
 export default function ReservationDetailPage() {
   const navigate = useNavigate();
-  const reservation = reservations[0];
+  const { id } = useParams();
+  // Données liées API (/api/reservations) — jamais d'import statique
+  const { data: reservations, status, error, reload } = useApiCollection(() => reservationsService.list());
+  const reservation = (id ? reservations.find((r) => String(r.id) === String(id)) : null) || reservations[0];
 
   const statusColors = {
     'confirmée': 'bg-green-100 text-green-700',
@@ -24,6 +29,17 @@ export default function ReservationDetailPage() {
       </nav>
 
       <div className="max-w-2xl mx-auto px-6 py-8">
+        <DataState
+          status={status}
+          error={error}
+          isEmpty={status === 'succeeded' && !reservation}
+          emptyTitle="Réservation introuvable"
+          emptyText={id ? `Aucune réservation ${id} côté API.` : 'Aucune réservation disponible.'}
+          onRetry={reload}
+          loadingMessage="Chargement de la réservation..."
+        >
+        {reservation && (
+        <>
         <div className="flex items-center justify-between mb-6">
           <h1 className="text-2xl font-bold text-gray-900">Détail de la réservation</h1>
           <span className={`px-3 py-1.5 text-sm font-medium rounded-full whitespace-nowrap ${statusColors[reservation.status] || 'bg-gray-100 text-gray-700'}`}>{reservation.status}</span>
@@ -84,6 +100,9 @@ export default function ReservationDetailPage() {
           <button onClick={() => navigate('/client/profile')} className="flex-1 py-3 border border-gray-300 text-gray-700 rounded-xl hover:bg-gray-50 transition-colors font-medium text-sm whitespace-nowrap cursor-pointer flex items-center justify-center gap-2"><i className="ri-arrow-left-line"></i> Mes réservations</button>
           <button onClick={() => navigate('/')} className="flex-1 py-3 bg-teal-600 text-white rounded-xl hover:bg-teal-700 transition-colors font-semibold text-sm whitespace-nowrap cursor-pointer flex items-center justify-center gap-2"><i className="ri-home-line"></i> Accueil</button>
         </div>
+        </>
+        )}
+        </DataState>
       </div>
     </div>
   );

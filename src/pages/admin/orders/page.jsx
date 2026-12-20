@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { orders as initialOrders } from '../../../mocks/orders';
+import { useApiCollection } from '../../../hooks/useApiCollection';
+import { ordersService } from '../../../api/services';
+import DataState from '../../../components/DataState';
 
 export default function OrdersPage() {
-  const [orders, setOrders] = useState(initialOrders);
+  const { data: orders, setData: setOrders, status, error, reload } = useApiCollection(ordersService.list, []);
   const [filterStatus, setFilterStatus] = useState('tous');
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showDeliveryModal, setShowDeliveryModal] = useState(false);
@@ -63,6 +65,7 @@ export default function OrdersPage() {
         ))}
       </div>
 
+      <DataState status={status} error={error} onRetry={reload} isEmpty={false}>
       <div className="space-y-4">
         {filtered.map(order => (
           <div key={order.id} className="bg-white rounded-xl border border-gray-200 p-5">
@@ -119,6 +122,7 @@ export default function OrdersPage() {
           </div>
         )}
       </div>
+      </DataState>
 
       {showDetailModal && selectedOrder && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

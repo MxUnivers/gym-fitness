@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { gyms } from '../../mocks/gyms';
-import { coaches } from '../../mocks/coaches';
+import { useApiCollection } from '../../hooks/useApiCollection';
+import { catalogService } from '../../api/services';
+import DataState from '../../components/DataState';
 
 const stats = [
   { number: '4', label: 'Salles de sport', icon: 'ri-building-line' },
@@ -18,6 +19,9 @@ const values = [
 
 export default function AProposPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  // Données liées API (/api/gyms, /api/coaches) — jamais d'import statique
+  const { data: gyms, status: gymsStatus, error: gymsError, reload: reloadGyms } = useApiCollection(() => catalogService.gyms());
+  const { data: coaches, status: coachesStatus, error: coachesError, reload: reloadCoaches } = useApiCollection(() => catalogService.coaches());
 
   return (
     <div className="min-h-screen bg-white">
@@ -149,6 +153,16 @@ export default function AProposPage() {
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <DataState
+              status={gymsStatus}
+              error={gymsError}
+              isEmpty={gymsStatus === 'succeeded' && gyms.length === 0}
+              emptyTitle="Aucune salle disponible"
+              emptyText="Le jeu de données salles est vide côté API."
+              onRetry={reloadGyms}
+              loadingMessage="Chargement de nos salles..."
+            >
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 col-span-full">
             {gyms.map((gym) => (
               <div key={gym.id} className="bg-white rounded-2xl overflow-hidden border border-gray-200 hover:shadow-lg transition-shadow">
                 <div className="h-48">
@@ -167,6 +181,8 @@ export default function AProposPage() {
                 </div>
               </div>
             ))}
+            </div>
+            </DataState>
           </div>
         </div>
       </section>
@@ -181,6 +197,16 @@ export default function AProposPage() {
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <DataState
+              status={coachesStatus}
+              error={coachesError}
+              isEmpty={coachesStatus === 'succeeded' && coaches.filter(c => c.status === 'active').length === 0}
+              emptyTitle="Aucun coach disponible"
+              emptyText="Le jeu de données coachs est vide côté API."
+              onRetry={reloadCoaches}
+              loadingMessage="Chargement de nos coachs..."
+            >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 col-span-full">
             {coaches.filter(c => c.status === 'active').map((coach) => (
               <div key={coach.id} className="bg-white rounded-2xl p-6 border border-gray-200 hover:shadow-lg transition-shadow text-center">
                 <img src={coach.photo} alt={coach.firstName} className="w-24 h-24 rounded-full object-cover mx-auto mb-4" />
@@ -192,6 +218,8 @@ export default function AProposPage() {
                 </div>
               </div>
             ))}
+            </div>
+            </DataState>
           </div>
         </div>
       </section>

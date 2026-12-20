@@ -1,44 +1,53 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { products } from '../../mocks/products';
+import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { fetchProductById, fetchProducts } from '../../store/slices/productsSlice';
+import { addProduct } from '../../store/slices/cartSlice';
+import DataState from '../../components/DataState';
 
 export default function ProduitDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const product = products.find((p) => p.id === Number(id));
+  const dispatch = useAppDispatch();
+  // Produit lié via API backend (/api/products/:id) + Redux
+  const { selected: product, items: allProducts, status, error } = useAppSelector((s) => s.products);
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
-  if (!product) {
+  useEffect(() => {
+    dispatch(fetchProductById(Number(id)));
+    dispatch(fetchProducts());
+  }, [dispatch, id]);
+
+  if (status === 'loading' || (!product && status !== 'failed')) {
+    return (
+      <div className="min-h-screen bg-gray-50 px-4 py-8">
+        <div className="max-w-6xl mx-auto">
+          <DataState status="loading" error={null} isEmpty={false} loadingMessage="Chargement du produit..." >
+            <></>
+          </DataState>
+        </div>
+      </div>
+    );
+  }
+
+  if (status === 'failed' || (status === 'succeeded' && !product)) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
           <i className="ri-error-warning-line text-6xl text-gray-300 mb-4"></i>
-          <h2 className="text-xl font-bold text-gray-900 mb-2">Produit non trouvé</h2>
+          <h2 className="text-xl font-bold text-gray-900 mb-2">{error || 'Produit non trouvé'}</h2>
           <a href="/boutique" className="text-teal-600 hover:text-teal-700 font-medium">Retour à la boutique</a>
         </div>
       </div>
     );
   }
 
-  const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 3);
+  const related = allProducts.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 3);
 
   const addToCart = () => {
-    const existing = JSON.parse(localStorage.getItem('productCart') || '[]');
-    const existingItem = existing.find((item) => item.id === product.id);
-    if (existingItem) {
-      existingItem.quantity += quantity;
-    } else {
-      existing.push({
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        quantity,
-        image: product.image,
-        category: product.category,
-      });
-    }
-    localStorage.setItem('productCart', JSON.stringify(existing));
+    if (product.stock === 0) return; // affichage conditionnel : rupture -> pas d'ajout
+    dispatch(addProduct({ product, quantity }));
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   };
